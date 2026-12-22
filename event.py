@@ -97,7 +97,9 @@ while True:
     print("2. Display Events")
     print("3. Register Participant")
     print("4. Display Registrations")
-    print("5. Exit")
+    print("5.cancel registration:")
+    print("6.Thankyou!!!")
+    print("7.Exit")
 
     choice = input("Enter your choice: ")
 
