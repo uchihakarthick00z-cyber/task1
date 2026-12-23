@@ -42,11 +42,28 @@ class Registration(Event):
     def __init__(self):
         super().__init__()
         self.reg_file = "registrations.txt"
+        self.wait_file = "waiting.txt"
+
+    def update_seats(self, event_id, change):
+        records = []
+
+        with open(self.file, "r") as f:
+            for line in f:
+                data = line.strip().split("|")
+
+                if data[0] == event_id:
+                    data[5] = str(int(data[5]) + change)
+
+                records.append("|".join(data) + "\n")
+
+        with open(self.file, "w") as f:
+            f.writelines(records)
 
     def register(self):
         event_id = input("Enter Event ID: ")
 
         event_found = False
+        seats = 0
 
         try:
             with open(self.file, "r") as f:
@@ -55,6 +72,7 @@ class Registration(Event):
 
                     if data[0] == event_id:
                         event_found = True
+                        seats = int(data[5])
                         break
 
         except FileNotFoundError:
@@ -68,10 +86,19 @@ class Registration(Event):
         name = input("Enter Participant Name: ")
         regno = input("Enter Register Number: ")
 
-        with open(self.reg_file, "a") as f:
-            f.write(f"{event_id}|{name}|{regno}\n")
+        if seats > 0:
+            with open(self.reg_file, "a") as f:
+                f.write(f"{event_id}|{name}|{regno}\n")
 
-        print("Registration successful!")
+            self.update_seats(event_id, -1)
+            print("Registration successful!")
+
+        else:
+            with open(self.wait_file, "a") as f:
+                f.write(f"{event_id}|{name}|{regno}\n")
+
+            print("Seats are full!")
+            print("Added to waiting list!")
 
     def display_registrations(self):
         try:
@@ -84,28 +111,66 @@ class Registration(Event):
         except FileNotFoundError:
             print("No registrations found!")
 
+    def display_waiting(self):
+        try:
+            with open(self.wait_file, "r") as f:
+                print("\nWAITING LIST")
+
+                for line in f:
+                    print(line.strip())
+
+        except FileNotFoundError:
+            print("No waiting participants!")
+
     def cancel_registration(self):
         regno = input("Enter Register Number to cancel: ")
 
         records = []
         found = False
+        event_id = ""
 
         try:
             with open(self.reg_file, "r") as f:
                 for line in f:
                     data = line.strip().split("|")
 
-                    if data[2] == regno:
+                    if data[2] == regno and not found:
                         found = True
+                        event_id = data[0]
                     else:
                         records.append(line)
 
             if found:
-                with open(self.reg_file, "w") as f:
-                    for line in records:
-                        f.write(line)
+                waiting = []
+                promoted = False
 
-                print("Registration cancelled successfully!")
+                try:
+                    with open(self.wait_file, "r") as f:
+                        for line in f:
+                            data = line.strip().split("|")
+
+                            if data[0] == event_id and not promoted:
+                                records.append(line)
+                                promoted = True
+                            else:
+                                waiting.append(line)
+
+                except FileNotFoundError:
+                    pass
+
+                with open(self.reg_file, "w") as f:
+                    f.writelines(records)
+
+                with open(self.wait_file, "w") as f:
+                    f.writelines(waiting)
+
+                if promoted:
+                    print("Registration cancelled!")
+                    print("Waiting participant moved to registered!")
+
+                else:
+                    self.update_seats(event_id, 1)
+                    print("Registration cancelled successfully!")
 
             else:
                 print("Register Number not found!")
@@ -122,7 +187,8 @@ while True:
     print("3. Register Participant")
     print("4. Display Registrations")
     print("5. Cancel Registration")
-    print("6. Exit")
+    print("6. Display Waiting List")
+    print("7. Exit")
 
     choice = input("Enter your choice: ")
 
@@ -142,6 +208,9 @@ while True:
         obj.cancel_registration()
 
     elif choice == "6":
+        obj.display_waiting()
+
+    elif choice == "7":
         print("Thank you!!!")
         break
 
